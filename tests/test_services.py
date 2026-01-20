@@ -2,8 +2,8 @@ from src.services import search_transactions
 
 
 # Тест поиска по категории
-def test_search_by_category(temp_excel_file):
-    result = search_transactions(temp_excel_file, "Супермаркет")
+def test_search_by_category(temp_excel_file_2):
+    result = search_transactions(temp_excel_file_2, "Супермаркет")
     expected = {
         "search_results": [
             {
@@ -16,9 +16,10 @@ def test_search_by_category(temp_excel_file):
     }
     assert result == expected
 
+
 # Тест поиска по описанию
-def test_search_by_description(temp_excel_file):
-    result = search_transactions(temp_excel_file, "McDonald's")
+def test_search_by_description(temp_excel_file_2):
+    result = search_transactions(temp_excel_file_2, "McDonald's")
     expected = {
         "search_results": [
             {
@@ -31,9 +32,10 @@ def test_search_by_description(temp_excel_file):
     }
     assert result == expected
 
+
 # Тест отсутствия совпадений
-def test_no_matches(temp_excel_file):
-    result = search_transactions(temp_excel_file, "Машинка")
+def test_no_matches(temp_excel_file_2):
+    result = search_transactions(temp_excel_file_2, "Машинка")
     expected = {
         "search_results": []
     }

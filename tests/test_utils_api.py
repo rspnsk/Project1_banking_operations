@@ -1,56 +1,53 @@
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
+
 import pytest
-import responses
+
 from src.utils_api import get_currency_rates, get_stock_prices
-import requests
 
 
-
-@pytest.fixture
-def mock_user_settings():
-    """Фикстура для мокирования настроек пользователя."""
-    with patch("src.utils_api.get_user_settings") as mock:
-        mock.return_value = {'user_currencies': ['USD', 'EUR']}
-        yield mock
-
-@patch("src.utils_api.requests.get")
-def test_get_currency_rates_success(mock_get, mock_user_settings):
-    """Тест успешного получения курсов валют."""
-    # Мокируем ответ API
-    mock_get.return_value.json.return_value = {
-        "rates": {"USD": 0.01, "EUR": 0.009}
-    }
-
-    # Вызов тестируемой функции
-    rates = get_currency_rates(base_currency='RUB')
-
-    # Проверки
-    assert len(rates) == 2
-    assert rates[0]['currency'] == 'USD'
-    assert rates[0]['rate'] == 100.0
-    assert rates[1]['currency'] == 'EUR'
-    assert rates[1]['rate'] == pytest.approx(111.11, 0.01) # Используем pytest.approx для сравнения чисел с плавающей точкой
-    mock_get.assert_called_once()
+# Тест успешной работы функции
+@patch("requests.get")
+def test_correct_exchange(mock_get):
+    mock_get.return_value.json.return_value = {"rates": {"RUB": 100}}  # Подготавливаем фиктивный ответ
+    result = get_currency_rates("USD")
+    assert result == 100  # Проверяем, что функция вернула корректный курс
+    mock_get.assert_called_once()  # Проверяем, что был сделан один запрос
 
 
-@patch("src.utils_api.requests.get")
-def test_get_currency_rates_api_error(mock_get, mock_user_settings):
-    """Тест обработки ошибок API."""
-    # Мокируем ситуацию, когда API возвращает ошибку
-    mock_get.side_effect = requests.exceptions.RequestException("API Error")
-
-    # Проверяем, что функция вызывает исключение
-    with pytest.raises(requests.exceptions.RequestException):
-        get_currency_rates(base_currency='RUB')
-    mock_get.assert_called_once()
+# Тест обработки ошибки (несуществующего ключа)
+@patch("requests.get")
+def test_error_exchange(mock_get):
+    mock_get.return_value.json.return_value = {}  # Фиктивный ответ без ключей
+    with pytest.raises(KeyError):  # Ждем, что функция выбросит исключение KeyError
+        get_currency_rates("USD")
+    mock_get.assert_called_once()  # Проверяем, что был сделан один запрос
 
 
-# # Фиктивные настройки пользователя
-# user_settings_mock = {'user_currencies': ['USD', 'EUR']}
-#
-# # Фиктивный токен API
-# api_key_layer = 'fake_api_key'
+# Тест успешного получения цены акции
+@patch("yfinance.Ticker")
+def test_get_stock_prices_success(mock_ticker):
+    # Эмулируем объект Ticker и его методы
+    mock_history = MagicMock()
+    mock_history.history.return_value = None  # История котировок игнорируется
+    mock_ticker.return_value = MagicMock(info={"regularMarketPrice": 150.12}, history=mock_history)
+
+    # Вызываем функцию
+    result = get_stock_prices("AAPL")
+
+    # Проверяем результат
+    assert result == 150.12
+    mock_ticker.assert_called_once_with("AAPL")
 
 
+# Тест обработки ошибки
+@patch("yfinance.Ticker")
+def test_get_stock_prices_error(mock_ticker):
+    # Эмулируем ошибку при получении данных
+    mock_ticker.side_effect = Exception("Акция не найдена")
 
+    # Вызываем функцию
+    result = get_stock_prices("INVALID_STOCK")
 
+    # Проверяем, что функция вернула None
+    assert result is None
+    mock_ticker.assert_called_once_with("INVALID_STOCK")

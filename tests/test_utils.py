@@ -1,13 +1,16 @@
 from datetime import datetime
 from unittest.mock import patch
+
 import pandas as pd
 import pytest
-from src.utils import (get_time_for_greeting,
-                   get_data_time,
-                   get_path_and_period,
-                   get_card_with_spend,
-                   top_transactions_by_payment
-                   )
+
+from src.utils import (
+    get_card_with_spend,
+    get_data_time,
+    get_path_and_period,
+    get_time_for_greeting,
+    top_transactions_by_payment,
+)
 
 
 # приветствие. тест для функции get_time_for_greeting
@@ -26,12 +29,14 @@ def test_day_greeting():
         greeting = get_time_for_greeting()
         assert greeting == "Добрый день!"
 
+
 def test_evening_greeting():
     # Тест вечернего времени (час 20)
     with patch('src.utils.datetime') as mocked_datetime:
         mocked_datetime.now.return_value = datetime(2023, 12, 1, 20, 0, 0)
         greeting = get_time_for_greeting()
         assert greeting == "Добрый вечер!"
+
 
 def test_night_greeting():
     # Тест ночного времени (час 2)
@@ -63,11 +68,13 @@ def test_filter_by_date(temp_excel_file):
     # Проверяем, что вернулись все три транзакции
     assert len(result) == 3
 
+
 # Тест обработки некорректного формата даты
 def test_incorrect_date_format(temp_excel_file):
     period_date = ["некорректная дата", "еще одна некорректная дата"]
     with pytest.raises(ValueError):
         get_path_and_period(temp_excel_file, period_date)
+
 
 # Тест фильтрации без попадания данных в период
 def test_no_matching_data(temp_excel_file):
